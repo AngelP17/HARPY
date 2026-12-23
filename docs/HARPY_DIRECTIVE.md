@@ -1,5 +1,7 @@
 # HARPY: Engineering Directive (v3, reviewed)
 
+> **This is the plan written before the build, not a description of the code.** Some of it was changed or never built, for example the VPS, the protobuf stream, the Grafana dashboard and aircraft data. For what exists, read [architecture.md](architecture.md) and [ADR 0001](decisions/0001-canonical-architecture.md).
+
 You are working on two existing repositories owned by Angel Pinzon:
 
 - `AngelP17/HARPY` (destination repo, canonical product)
@@ -7,7 +9,7 @@ You are working on two existing repositories owned by Angel Pinzon:
 
 The goal is ONE finished product: HARPY, a geospatial monitoring and investigation platform running on real, attributed data and real model inference. GeoWraith becomes a module inside it, not a second product.
 
-The owner works a full-time job. Optimize for small, mergeable, verifiable PRs over ambitious parallel work.
+Optimize for small, mergeable, verifiable PRs over ambitious parallel work.
 
 ---
 

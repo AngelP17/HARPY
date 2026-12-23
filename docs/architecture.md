@@ -141,7 +141,7 @@ Rules this enforces:
 
 ## 4. Scheduled production pipeline
 
-The public deployment runs as a GitHub Actions workflow every 15 minutes (`.github/workflows/monitor.yml`).
+The public deployment runs as a GitHub Actions workflow (`.github/workflows/monitor.yml`). Its cron asks for a run every 15 minutes, but GitHub starts one about every 6 hours (median 5.9 h over 233 scheduled runs, 2026-10-21 to 2026-12-23).
 
 ```mermaid
 sequenceDiagram
@@ -388,7 +388,7 @@ Globe details:
 ```mermaid
 flowchart LR
     subgraph A["Public archive (default)"]
-        GA["GitHub Actions<br/>monitor.yml every 15 min"] --> GP["GitHub Pages<br/>static files"]
+        GA["GitHub Actions<br/>monitor.yml<br/>median gap 5.9 h"] --> GP["GitHub Pages<br/>static files"]
         GA <--> HD[("harpy-data branch<br/>harpy.sqlite.zst")]
         GP --> V1["Visitors<br/>read-only"]
     end
@@ -403,7 +403,7 @@ flowchart LR
 
 | | Public archive | Live server |
 |---|---|---|
-| Data cadence | 15 min (GitHub cron can lag) | USGS 60 s, CelesTrak per group 2 h |
+| Data cadence | Requested every 15 min, median 5.9 h in practice | USGS 60 s, CelesTrak per group 2 h |
 | Write surface | None | None (no write routes; POST returns 405) |
 | Backups | Every run, to `harpy-data` | `harpy-core backup` (VACUUM INTO) on a timer |
 | Cost | Free on a public repo | One small VM |
@@ -419,7 +419,7 @@ flowchart LR
         B["next build + no-mock guard"]
     end
 
-    subgraph LIVE["monitor.yml: every 15 min"]
+    subgraph LIVE["monitor.yml: each production run"]
         L["Live acceptance<br/>13 checks on today's data"]
     end
 

@@ -108,3 +108,7 @@ Milestone B (HARPY 1.0): GeoWraith visual geolocation as an `inferred` source, s
 ## Credits
 
 Earthquake data: U.S. Geological Survey. Orbital elements: CelesTrak. Imagery: Natural Earth. Globe: CesiumJS. SGP4: `sgp4` crate, satellite.js.
+
+## License
+
+The code is [MIT licensed](LICENSE). The data is not covered by it: earthquake records, orbital elements and base imagery stay under their sources' own terms, listed in [docs/providers.md](docs/providers.md). That includes the recorded samples in `tests/fixtures/`.

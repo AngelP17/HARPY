@@ -15,8 +15,8 @@ A geospatial monitor that only shows real data, says where every point came from
 | | |
 |---|---|
 | Live data pipeline | **Proven in production.** The first scheduled run fetched 1,842 USGS events and 278 CelesTrak element sets, all HTTP 200, zero invalid records, and passed all 13 live acceptance checks. See [the evidence report](docs/evidence/2026-10-21-first-live-run.md). |
-| CI | Rust fmt, clippy `-D warnings`, 22 tests; web typecheck, lint, 16 tests, production build, no-mock guard |
-| Public site | Publishes to `https://angelp17.github.io/HARPY/` once GitHub Pages is enabled (Settings → Pages → Source: GitHub Actions). Until then each run still ingests and saves the database; only the publish step is skipped. |
+| CI | Rust fmt, clippy `-D warnings`, 22 tests; web typecheck, lint, 18 tests, production build, no-mock guard |
+| Public site | Live at `https://angelp17.github.io/HARPY/`. Each scheduled run publishes it. If GitHub Pages is turned off (Settings → Pages → Source: GitHub Actions), the run still ingests and saves the database and skips only the publish step. |
 | Milestone B (GeoWraith) | Not started. Blocked on model assets and an accuracy gate ([ADR 0002](docs/decisions/0002-geowraith-accuracy-gate.md)). |
 
 ## How it works

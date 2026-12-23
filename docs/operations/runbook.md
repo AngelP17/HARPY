@@ -5,7 +5,7 @@
 | | Public archive (default) | Live server (optional) |
 |---|---|---|
 | Where | GitHub Pages, `https://angelp17.github.io/HARPY/` | Any Linux host behind a TLS proxy |
-| Data cadence | Every 15 min (GitHub cron, can lag) | USGS every 60 s, CelesTrak per group every 2 h |
+| Data cadence | Requested every 15 min; GitHub starts one about every 6 h (longest gap so far 25 h) | USGS every 60 s, CelesTrak per group every 2 h |
 | Database | `harpy.sqlite.zst` on the orphan `harpy-data` branch | Local file, `harpy-core backup` on a timer |
 | Writes from the public | None (static files) | None (no write routes) |
 
@@ -19,7 +19,7 @@
 ## Routine checks
 
 - Actions tab: each Monitor run should be green. A red run with "Live acceptance failed" means an upstream or freshness check failed; the honest state was still published.
-- The site's top bar shows snapshot age. More than ~1 h means the schedule isn't running.
+- The site's top bar shows snapshot age. A few hours is normal, because GitHub skips most of the requested runs. More than about 26 h means the schedule isn't running.
 
 ## Incidents
 

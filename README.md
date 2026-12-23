@@ -14,9 +14,9 @@ A geospatial monitor that only shows real data, says where every point came from
 
 | | |
 |---|---|
-| Live data pipeline | **Proven in production.** The first scheduled run fetched 1,842 USGS events and 278 CelesTrak element sets, all HTTP 200, zero invalid records, and passed all 13 live acceptance checks. See [the evidence report](docs/evidence/2026-10-21-first-live-run.md). |
+| Live data pipeline | **Proven in production.** The first production run fetched 1,842 USGS events and 278 CelesTrak element sets, all HTTP 200, zero invalid records, and passed all 13 live acceptance checks. See [the evidence report](docs/evidence/2026-10-21-first-live-run.md). |
 | CI | Rust fmt, clippy `-D warnings`, 22 tests; web typecheck, lint, 18 tests, production build, no-mock guard |
-| Public site | Live at `https://angelp17.github.io/HARPY/`. Each scheduled run publishes it. If GitHub Pages is turned off (Settings → Pages → Source: GitHub Actions), the run still ingests and saves the database and skips only the publish step. |
+| Public site | Live at `https://angelp17.github.io/HARPY/`. Each monitor run publishes it, about 4 times a day in practice (see [How fresh the public site is](#how-fresh-the-public-site-is)). If GitHub Pages is turned off (Settings → Pages → Source: GitHub Actions), the run still ingests and saves the database and skips only the publish step. |
 | Milestone B (GeoWraith) | Not started. Blocked on model assets and an accuracy gate ([ADR 0002](docs/decisions/0002-geowraith-accuracy-gate.md)). |
 
 ## How it works
@@ -32,13 +32,23 @@ flowchart LR
         B --> D["data/v1 documents"]
         C --> D
     end
-    D -->|"every 15 min via GitHub Actions"| PAGES["GitHub Pages<br/>static archive"]
+    D -->|"a few times a day via GitHub Actions"| PAGES["GitHub Pages<br/>static archive"]
     D -->|"per request"| SERVE["harpy-core serve<br/>live server"]
     PAGES --> WEB["Next.js + Cesium<br/>satellite.js SGP4 in browser"]
     SERVE --> WEB
 ```
 
 Full diagrams (ingest lifecycle, production pipeline, schema, revisions, health state machine, display states, SGP4, replay, frontend, deployments, test lanes, failure modes): **[docs/architecture.md](docs/architecture.md)**.
+
+## How fresh the public site is
+
+The workflow asks GitHub for a run every 15 minutes. GitHub starts far fewer. Across all 233 scheduled runs from 2026-10-21 to 2026-12-23, the median gap was 5.9 hours, the shortest 1.9 hours and the longest 25.4 hours. The site marks its records `STALE` once the archive is more than an hour old, so a visitor will usually see `STALE`. That label is correct: the data is real, and it is as old as the page says.
+
+For live data, run `make serve`: it polls USGS every 60 seconds and each CelesTrak group every 2 hours. To check the gap yourself:
+
+```bash
+gh api "repos/AngelP17/HARPY/actions/workflows/monitor.yml/runs?event=schedule&per_page=100" --jq '.workflow_runs[].created_at'
+```
 
 ## Screenshots
 

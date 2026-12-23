@@ -26,6 +26,8 @@ The Step 0 audit (`docs/audit/2026-10-current-state.md`) found that every user-v
 
 ## Consequences
 
+- **Update, 2026-12-23:** the 15-minute schedule did not hold. GitHub started 233 scheduled runs between 2026-10-21 and 2026-12-23, with a median gap of 5.9 hours (1.9 to 25.4). The figures above are what was planned; the public site is normally hours old and says so. Fresh data needs the live server.
+
 - The public site's freshness is bounded by the 15-minute schedule (GitHub may delay scheduled runs). The UI states snapshot age and degrades records to STALE when the archive is older than `stale_after_s`.
 - GitHub disables scheduled workflows in repos with no activity for 60 days. The runbook covers re-enabling.
 - Replay depth is bounded by retention: earthquakes 30 days, element sets 10 days (public deploy settings).

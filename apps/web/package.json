@@ -2,6 +2,7 @@
   "name": "@harpy/web",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "cesium:copy": "node scripts/copy-cesium.mjs",
     "dev": "npm run cesium:copy && next dev",

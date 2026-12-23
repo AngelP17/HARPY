@@ -47,7 +47,7 @@ The workflow asks GitHub for a run every 15 minutes. GitHub starts far fewer. Ac
 For live data, run `make serve`: it polls USGS every 60 seconds and each CelesTrak group every 2 hours. To check the gap yourself:
 
 ```bash
-gh api "repos/AngelP17/HARPY/actions/workflows/monitor.yml/runs?event=schedule&per_page=100" --jq '.workflow_runs[].created_at'
+gh api --paginate "repos/AngelP17/HARPY/actions/workflows/monitor.yml/runs?event=schedule&per_page=100" --jq '.workflow_runs[].created_at'
 ```
 
 ## Screenshots

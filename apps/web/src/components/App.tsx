@@ -7,6 +7,7 @@ import { archiveIsFresh } from "@/lib/state";
 import { parseSelection, selectionHash } from "@/lib/deeplink";
 import { age, utc } from "@/lib/format";
 import Globe from "./Globe";
+import GlobeBoundary from "./GlobeBoundary";
 import TopBar from "./TopBar";
 import Inspector from "./Inspector";
 import EventsTable from "./EventsTable";
@@ -103,7 +104,9 @@ export default function App() {
         <LegendSection />
       </aside>
       <main className={css.stage}>
-        <Globe />
+        <GlobeBoundary>
+          <Globe />
+        </GlobeBoundary>
       </main>
       <aside className={`${css.rail} ${css.right}`}>
         <Inspector now={now} />

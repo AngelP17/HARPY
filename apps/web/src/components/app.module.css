@@ -156,6 +156,17 @@ button.pill {
 .globeCanvas :global(.cesium-widget-credits) {
   display: none;
 }
+.globeUnavailable {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
 .credits {
   position: absolute;
   left: 8px;

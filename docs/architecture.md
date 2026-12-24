@@ -252,10 +252,11 @@ stateDiagram-v2
     [*] --> NEVER_RUN
     NEVER_RUN --> HEALTHY: fetch ok, 0 invalid
     NEVER_RUN --> DEGRADED: fetch ok with invalid records
-    NEVER_RUN --> DEGRADED: first failure
+    NEVER_RUN --> UNAVAILABLE: first fetch failed on every endpoint
     HEALTHY --> DEGRADED: one failure, or invalid records
     DEGRADED --> HEALTHY: next fetch ok, 0 invalid
     DEGRADED --> UNAVAILABLE: every voting endpoint failed 2+ times in a row
+    HEALTHY --> UNAVAILABLE: no fetch attempt for too long
     UNAVAILABLE --> HEALTHY: fetch ok
     HEALTHY --> HEALTHY: fetch ok, even with 0 records
 ```
@@ -441,6 +442,7 @@ flowchart LR
 |---|---|---|
 | USGS returns 503 twice | Provider `UNAVAILABLE`, stored events kept, nothing synthesized, banner shown | `pipeline.rs` step 4 |
 | HTTP 200 with an HTML maintenance page | Fetch recorded as failed ("invalid payload") | `pipeline.rs` step 5, `usgs.rs` |
+| Fetching stops (provider switched off, scheduler dead) | `UNAVAILABLE` once the newest attempt is older than `max(stale_after_s, 30 min)`, plus the refresh interval for CelesTrak | `status.rs` |
 | Empty feed | `HEALTHY`, honest empty window | `status.rs`, `usgs.rs` |
 | A record with impossible coordinates | Skipped and counted as invalid; provider `DEGRADED` | `usgs.rs`, `status.rs` |
 | CelesTrak plain-text throttle reply | Failure, not data | `celestrak.rs` |

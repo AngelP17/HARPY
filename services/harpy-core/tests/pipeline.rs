@@ -77,6 +77,7 @@ fn deploy() -> DeploymentInfo {
         mode: "static-archive",
         refresh_interval_s: 900,
         stale_after_s: 2700,
+        celestrak_min_refresh_s: 7200,
         retention_days: 36500,
         commit: None,
     }
@@ -169,7 +170,7 @@ async fn ingest_revise_restart_outage_export_serve() {
         assert!(!o1[0].ok && !o2[0].ok);
         assert_eq!(o2[0].http_status, Some(503));
         let s = store.lock().await;
-        let usgs = status::all(&s)
+        let usgs = status::all(&s, harpy_core::now_ms(), &deploy())
             .unwrap()
             .into_iter()
             .find(|p| p.info.source_id == "usgs")

@@ -2,7 +2,7 @@
 
 import { useApp } from "@/lib/store";
 import { useCore } from "@/lib/selectors";
-import { archiveIsFresh } from "@/lib/state";
+import { archiveIsFresh, liveLabel } from "@/lib/state";
 import { age, utc } from "@/lib/format";
 import css from "./app.module.css";
 
@@ -13,6 +13,7 @@ export default function TopBar({ now }: { now: number }) {
   const goLive = useApp((s) => s.goLive);
   const meta = core?.meta;
   const fresh = meta ? archiveIsFresh(meta, now) : false;
+  const label = liveLabel(meta, core?.providers.providers ?? [], now);
 
   return (
     <header className={css.topbar}>
@@ -37,12 +38,12 @@ export default function TopBar({ now }: { now: number }) {
           </span>
         )}
         <button
-          className={`${css.pill} ${mode === "live" ? css.pillLive : css.pillReplay}`}
+          className={`${css.pill} ${mode === "replay" ? css.pillReplay : label === "LIVE" ? css.pillLive : css.pillWarn}`}
           onClick={goLive}
-          title={mode === "live" ? "Showing the present" : "Replaying recorded history. Click to return to live."}
+          title={mode === "live" ? "Showing the newest data in this snapshot" : "Replaying recorded history. Click to return to live."}
         >
           <span className={css.dot} />
-          {mode === "live" ? "LIVE" : "REPLAY · back to live"}
+          {mode === "live" ? label : "REPLAY · back to live"}
         </button>
         <time className={css.clock} dateTime={new Date(cursor).toISOString()}>
           {utc(mode === "live" ? now : cursor)}

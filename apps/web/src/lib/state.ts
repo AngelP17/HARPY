@@ -29,6 +29,16 @@ export function providerReachable(state: ProviderState | undefined): boolean {
   return state === "HEALTHY" || state === "DEGRADED";
 }
 
+/** The top bar says LIVE only while a record on screen can be LIVE. */
+export function liveLabel(
+  meta: Meta | null | undefined,
+  providers: { state: ProviderState }[],
+  now: number,
+): "LIVE" | "LATEST, NOT LIVE" {
+  const live = meta && archiveIsFresh(meta, now) && providers.some((p) => providerReachable(p.state));
+  return live ? "LIVE" : "LATEST, NOT LIVE";
+}
+
 export function measuredState(
   mode: TimeMode,
   meta: Meta | null,

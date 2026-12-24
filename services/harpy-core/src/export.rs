@@ -26,6 +26,8 @@ pub struct DeploymentInfo {
     pub refresh_interval_s: u64,
     /// After this long without a new snapshot the archive itself is stale.
     pub stale_after_s: u64,
+    /// CelesTrak groups are not fetched again before this long, so silence up to here is normal.
+    pub celestrak_min_refresh_s: u64,
     pub retention_days: i64,
     pub commit: Option<String>,
 }
@@ -112,7 +114,9 @@ impl<'a> Builder<'a> {
     }
 
     pub fn providers(&self) -> Result<Value> {
-        Ok(json!({ "generated_at": self.now, "providers": status::all(self.store)? }))
+        Ok(
+            json!({ "generated_at": self.now, "providers": status::all(self.store, self.now, self.deploy)? }),
+        )
     }
 
     pub fn fetch_log(&self) -> Result<Value> {

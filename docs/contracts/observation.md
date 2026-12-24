@@ -46,8 +46,8 @@ Derived from `fetch_log`, never from record counts. Only endpoints attempted in 
 | State | Rule |
 |---|---|
 | `HEALTHY` | Every voting endpoint's last attempt succeeded with zero invalid records. An empty feed is healthy. |
-| `DEGRADED` | Some voting endpoint failed once, or returned invalid records |
-| `UNAVAILABLE` | Every voting endpoint has failed at least twice in a row |
+| `DEGRADED` | Some voting endpoint failed once after a success, or returned invalid records |
+| `UNAVAILABLE` | Every voting endpoint has failed at least twice in a row or never succeeded, or nothing was fetched for `max(stale_after_s, 30 min)` (CelesTrak: plus its 2 h refresh interval) |
 | `NEVER_RUN` | No attempts recorded |
 
 An HTTP 200 with a body that isn't the expected shape is a failure.

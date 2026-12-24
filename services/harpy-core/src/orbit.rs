@@ -252,7 +252,9 @@ mod golden {
         }
         let stored: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(GOLDEN).unwrap()).unwrap();
-        for (a, b) in stored["rows"].as_array().unwrap().iter().zip(rows.iter()) {
+        let stored = stored["rows"].as_array().unwrap();
+        assert_eq!(stored.len(), rows.len());
+        for (a, b) in stored.iter().zip(rows.iter()) {
             for k in ["lat", "lon", "alt_km"] {
                 let d = (a[k].as_f64().unwrap() - b[k].as_f64().unwrap()).abs();
                 assert!(d < 1e-9, "{k} drifted by {d}");

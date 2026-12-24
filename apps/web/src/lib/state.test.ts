@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseElements, daysBetween, layerState, measuredState } from "./state";
+import { chooseElements, daysBetween, layerState, liveLabel, measuredState } from "./state";
 import type { ElementSet, Meta } from "./types";
 
 const meta = (generated_at: number, stale_after_s = 2700) =>
@@ -20,6 +20,17 @@ describe("measuredState", () => {
   });
   it("is RECORDED during replay", () => {
     expect(measuredState("replay", meta(now), "HEALTHY", now)).toBe("RECORDED");
+  });
+});
+
+describe("liveLabel", () => {
+  const now = 10_000_000;
+  it("says LIVE only when a record can be LIVE", () => {
+    const up = [{ state: "HEALTHY" as const }, { state: "UNAVAILABLE" as const }];
+    expect(liveLabel(meta(now - 60_000), up, now)).toBe("LIVE");
+    expect(liveLabel(meta(now - 2701_000), up, now)).not.toBe("LIVE");
+    expect(liveLabel(meta(now), [{ state: "UNAVAILABLE" }, { state: "NEVER_RUN" }], now)).not.toBe("LIVE");
+    expect(liveLabel(null, up, now)).not.toBe("LIVE");
   });
 });
 

@@ -2,6 +2,7 @@
 //! an empty feed fetched successfully is HEALTHY.
 
 use crate::db::Store;
+use crate::export::DeploymentInfo;
 use crate::model::{FetchOutcome, ProviderState};
 use crate::providers::{celestrak, usgs};
 use anyhow::Result;
@@ -62,8 +63,14 @@ pub struct ProviderStatus {
     pub endpoints: Vec<EndpointStatus>,
 }
 
-/// Derive state from the most recent attempts of each endpoint.
-pub fn derive(info: &ProviderInfo, log_newest_first: &[FetchOutcome]) -> ProviderStatus {
+/// Derive state from the most recent attempts of each endpoint. A provider with no attempt
+/// in the last `max_silence_ms` is unavailable, however well its last attempt went.
+pub fn derive(
+    info: &ProviderInfo,
+    log_newest_first: &[FetchOutcome],
+    now: i64,
+    max_silence_ms: i64,
+) -> ProviderStatus {
     let mut by_endpoint: BTreeMap<&str, Vec<&FetchOutcome>> = BTreeMap::new();
     for f in log_newest_first {
         by_endpoint.entry(f.endpoint.as_str()).or_default().push(f);
@@ -98,11 +105,18 @@ pub fn derive(info: &ProviderInfo, log_newest_first: &[FetchOutcome]) -> Provide
         })
         .collect();
 
+    let silent_for = newest_attempt
+        .map(|at| now - at)
+        .filter(|ms| *ms > max_silence_ms);
+    let failed_for_good =
+        |e: &EndpointStatus| !e.ok && (e.consecutive_failures >= 2 || e.last_success_at.is_none());
     let state = if voting.is_empty() {
         ProviderState::NeverRun
+    } else if silent_for.is_some() {
+        ProviderState::Unavailable
     } else if voting.iter().all(|e| e.ok && e.records_invalid == 0) {
         ProviderState::Healthy
-    } else if voting.iter().all(|e| !e.ok && e.consecutive_failures >= 2) {
+    } else if voting.iter().all(|e| failed_for_good(e)) {
         ProviderState::Unavailable
     } else {
         ProviderState::Degraded
@@ -111,7 +125,8 @@ pub fn derive(info: &ProviderInfo, log_newest_first: &[FetchOutcome]) -> Provide
     let last_error = voting
         .iter()
         .filter(|e| !e.ok)
-        .find_map(|e| e.last_error.clone());
+        .find_map(|e| e.last_error.clone())
+        .or_else(|| silent_for.map(|ms| format!("no fetch attempt for {} min", ms / 60_000)));
     ProviderStatus {
         info: info.clone(),
         state,
@@ -127,10 +142,27 @@ pub fn derive(info: &ProviderInfo, log_newest_first: &[FetchOutcome]) -> Provide
     }
 }
 
-pub fn all(store: &Store) -> Result<Vec<ProviderStatus>> {
+/// How long each provider may go without an attempt. One slow cycle, with every retry
+/// timing out, must fit. CelesTrak groups are also skipped until their refresh interval ends.
+fn max_silence_ms(source_id: &str, deploy: &DeploymentInfo) -> i64 {
+    const SLOW_CYCLE_S: u64 = 30 * 60;
+    let slack = deploy.stale_after_s.max(SLOW_CYCLE_S);
+    let seconds = if source_id == celestrak::SOURCE_ID {
+        deploy.celestrak_min_refresh_s + slack
+    } else {
+        slack
+    };
+    seconds as i64 * 1000
+}
+
+pub fn all(store: &Store, now: i64, deploy: &DeploymentInfo) -> Result<Vec<ProviderStatus>> {
     PROVIDERS
         .iter()
-        .map(|info| Ok(derive(info, &store.fetch_log(Some(info.source_id), 200)?)))
+        .map(|info| {
+            let log = store.fetch_log(Some(info.source_id), 200)?;
+            let max_silence = max_silence_ms(info.source_id, deploy);
+            Ok(derive(info, &log, now, max_silence))
+        })
         .collect()
 }
 
@@ -151,23 +183,68 @@ mod tests {
         }
     }
 
+    /// Health right after the newest attempt.
+    fn check(info: &ProviderInfo, log: &[FetchOutcome]) -> ProviderStatus {
+        let now = log.first().map_or(0, |f| f.finished_at);
+        derive(info, log, now, 3_600_000)
+    }
+
+    #[test]
+    fn a_provider_nobody_asks_any_more_is_not_healthy() {
+        let log = [f("a", 0, true, 0)];
+        let hour = 3_600_000;
+        assert_eq!(
+            derive(&PROVIDERS[0], &log, hour, hour).state,
+            ProviderState::Healthy
+        );
+        let s = derive(&PROVIDERS[0], &log, 10 * hour, hour);
+        assert_eq!(s.state, ProviderState::Unavailable);
+        assert_eq!(s.last_success_at, Some(100));
+        assert_eq!(
+            s.last_error.as_deref(),
+            Some("no fetch attempt for 600 min")
+        );
+    }
+
+    #[test]
+    fn celestrak_may_wait_out_its_refresh_interval() {
+        let deploy = DeploymentInfo {
+            mode: "live-server",
+            refresh_interval_s: 60,
+            stale_after_s: 180,
+            celestrak_min_refresh_s: 7200,
+            retention_days: 30,
+            commit: None,
+        };
+        assert_eq!(max_silence_ms(usgs::SOURCE_ID, &deploy), 1_800_000);
+        assert_eq!(max_silence_ms(celestrak::SOURCE_ID, &deploy), 9_000_000);
+    }
+
+    #[test]
+    fn a_provider_that_never_answered_is_unavailable_at_once() {
+        let s = check(&PROVIDERS[0], &[f("a", 10, false, 0)]);
+        assert_eq!(s.state, ProviderState::Unavailable);
+        let s = check(&PROVIDERS[0], &[f("a", 20, false, 0), f("b", 10, true, 0)]);
+        assert_eq!(s.state, ProviderState::Degraded);
+    }
+
     #[test]
     fn never_run() {
-        assert_eq!(derive(&PROVIDERS[0], &[]).state, ProviderState::NeverRun);
+        assert_eq!(check(&PROVIDERS[0], &[]).state, ProviderState::NeverRun);
     }
 
     #[test]
     fn healthy_even_with_zero_records() {
-        let s = derive(&PROVIDERS[0], &[f("a", 10, true, 0)]);
+        let s = check(&PROVIDERS[0], &[f("a", 10, true, 0)]);
         assert_eq!(s.state, ProviderState::Healthy);
     }
 
     #[test]
     fn one_failure_degrades_two_make_unavailable() {
-        let s = derive(&PROVIDERS[0], &[f("a", 20, false, 0), f("a", 10, true, 0)]);
+        let s = check(&PROVIDERS[0], &[f("a", 20, false, 0), f("a", 10, true, 0)]);
         assert_eq!(s.state, ProviderState::Degraded);
         assert_eq!(s.last_success_at, Some(110));
-        let s = derive(
+        let s = check(
             &PROVIDERS[0],
             &[
                 f("a", 30, false, 0),
@@ -183,7 +260,7 @@ mod tests {
     #[test]
     fn invalid_records_degrade() {
         assert_eq!(
-            derive(&PROVIDERS[0], &[f("a", 10, true, 3)]).state,
+            check(&PROVIDERS[0], &[f("a", 10, true, 3)]).state,
             ProviderState::Degraded
         );
     }
@@ -191,7 +268,7 @@ mod tests {
     #[test]
     fn earlier_success_on_another_endpoint_does_not_mask_outage() {
         let hour = 3_600_000;
-        let s = derive(
+        let s = check(
             &PROVIDERS[0],
             &[
                 f("day", 2 * hour, false, 0),
@@ -206,7 +283,7 @@ mod tests {
     #[test]
     fn stale_bootstrap_endpoint_does_not_vote() {
         let day = 24 * 3_600_000;
-        let s = derive(
+        let s = check(
             &PROVIDERS[0],
             &[f("live", 2 * day, true, 0), f("bootstrap", 0, false, 0)],
         );

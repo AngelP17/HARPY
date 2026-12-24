@@ -4,7 +4,7 @@ All settings are environment variables; defaults are production-safe.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `HARPY_ENABLE_USGS` / `HARPY_ENABLE_CELESTRAK` | `true` | Turn a provider off entirely (it then reports `NEVER_RUN`) |
+| `HARPY_ENABLE_USGS` / `HARPY_ENABLE_CELESTRAK` | `true` | Turn a provider off entirely (it then reports `NEVER_RUN`, or `UNAVAILABLE` if it ran before) |
 | `HARPY_USGS_FEED_URL` | USGS `all_day.geojson` | Per-cycle feed |
 | `HARPY_USGS_BOOTSTRAP_URL` | USGS `all_week.geojson` | Fetched once when no earthquakes are stored; `none` disables |
 | `HARPY_USGS_INTERVAL_SECS` | `60` | `serve` only; minimum 30 |

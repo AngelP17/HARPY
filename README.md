@@ -15,7 +15,7 @@ A geospatial monitor that only shows real data, says where every point came from
 | | |
 |---|---|
 | Live data pipeline | **Proven in production.** The first production run fetched 1,842 USGS events and 278 CelesTrak element sets, all HTTP 200, zero invalid records, and passed all 13 live acceptance checks. See [the evidence report](docs/evidence/2026-10-21-first-live-run.md). |
-| CI | Rust fmt, clippy `-D warnings`, 22 tests; web typecheck, lint, 18 tests, production build, no-mock guard |
+| CI | Rust fmt, clippy `-D warnings`, 25 tests; web typecheck, lint, 19 tests, production build, no-mock guard |
 | Public site | Live at `https://angelp17.github.io/HARPY/`. Each monitor run publishes it, about 4 times a day in practice (see [How fresh the public site is](#how-fresh-the-public-site-is)). If GitHub Pages is turned off (Settings → Pages → Source: GitHub Actions), the run still ingests and saves the database and skips only the publish step. |
 | Milestone B (GeoWraith) | Not started. Blocked on model assets and an accuracy gate ([ADR 0002](docs/decisions/0002-geowraith-accuracy-gate.md)). |
 
@@ -83,10 +83,10 @@ Requires Rust stable and Node 22. Configuration: [docs/operations/configuration.
 | SGP4 is correct | Vallado verification vectors match to < 1 cm (`orbit.rs`) |
 | Browser and backend agree | Rust golden positions reproduced by satellite.js within ~5 m (`orbit.test.ts`) |
 | Revisions preserve history | Integration test: USGS corrects a magnitude, revision 1 and its raw record survive |
-| Outages are honest | Integration test: two failed fetches make the provider `UNAVAILABLE`; nothing is synthesized |
+| Outages are honest | Integration test: two failed fetches make the provider `UNAVAILABLE`; nothing is synthesized. Unit test: a provider nobody fetches any more is `UNAVAILABLE` too |
 | HTTP 200 garbage is a failure | Integration test |
 | Restart and backup are safe | Integration tests: reopen identical; `VACUUM INTO` backup passes integrity check |
-| No mocks ship | `check-no-mocks.mjs` scans the production bundle in CI |
+| The mock streams of the old HARPY don't ship | `check-no-mocks.mjs` scans the production bundle in CI for six known names. It cannot recognise other made-up data. |
 
 ## Documentation
 

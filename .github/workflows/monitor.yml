@@ -78,8 +78,8 @@ jobs:
           code=${PIPESTATUS[0]}
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           # 2 = every fetch failed. That is recorded as UNAVAILABLE and still published honestly.
-          if [ "$code" = "1" ]; then exit 1; fi
-          exit 0
+          # Anything else, a crash included, stops the run before it publishes.
+          case "$code" in 0|2) exit 0 ;; *) exit 1 ;; esac
 
       - name: Integrity check
         run: ./target/release/harpy-core check --db "$DB"

@@ -55,6 +55,8 @@ fn deployment(mode: &'static str, refresh_s: u64) -> DeploymentInfo {
         mode,
         refresh_interval_s: env_u64("HARPY_REFRESH_INTERVAL_SECS", refresh_s),
         stale_after_s: env_u64("HARPY_STALE_AFTER_SECS", refresh_s * 3),
+        celestrak_min_refresh_s: (ProviderConfig::from_env().celestrak_min_refresh_ms / 1000).max(0)
+            as u64,
         retention_days: Retention::from_env().earthquake_days,
         commit: std::env::var("HARPY_COMMIT").ok().filter(|s| !s.is_empty()),
     }

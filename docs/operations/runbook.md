@@ -18,7 +18,7 @@
 
 ## Routine checks
 
-- Actions tab: each Monitor run should be green. A red run with "Live acceptance failed" means an upstream or freshness check failed; the honest state was still published.
+- Actions tab: each Monitor run should be green. A red run with "Live acceptance failed" means an upstream or freshness check failed; the honest state was still published. A failed first "Deploy to GitHub Pages" step in a green run is fine: the retry step published. If the retry step failed too, the data was saved but the site was not updated.
 - The site's top bar shows snapshot age. A few hours is normal, because GitHub skips most of the requested runs. More than about 26 h means the schedule isn't running.
 
 ## Incidents
